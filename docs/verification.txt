@@ -1,0 +1,94 @@
+StockCheck — Assignment 06 verification record
+================================================
+
+This file records the actual implementation files and the real command outputs
+from the first implementation pass. No screenshots or browser checks are claimed;
+the user inspects the running app, export and tests independently.
+
+IMPLEMENTATION FILES
+--------------------
+src/lib/data.ts            Fixed fictional inventory fixtures + snapshot/find helpers. Immutable.
+src/lib/sharedCases.ts     Typed shared-case definitions (T1-T12) + edge cases + canonical code/message tables.
+src/lib/stockcheck.ts      Core: validateInput (layer 1), evaluate (layer 2), previewAdjustment (exported entry).
+src/lib/sharedTests.ts     Pure runner: runSharedTests, runEdgeTests, runAll. Compares expected vs observed, computes PASS/FAIL.
+src/lib/runTests.ts        CLI entry point that prints results and exits non-zero on failure.
+src/App.tsx                React UI: title, scope, read-only inventory table, selector, adjustment input, preview button,
+                           "Run 12 shared tests" button, result panel, shared test results table.
+docs/verification.txt      This file.
+
+LAYERS
+------
+1. Input validation  -> validateInput() in stockcheck.ts
+   - rejects non-object/array/null, wrong types, bad SKU format, fractional/non-finite delta
+   - does not coerce strings
+2. Pure inventory logic -> evaluate() in stockcheck.ts
+   - delta range/nonzero -> known item -> active -> stock>=0 -> capacity
+3. React UI -> App.tsx
+   - parses delta at the UI boundary (blank => invalid, not Number('')=0)
+   - clears stale result on input change
+
+FIXTURES (immutable)
+--------------------
+PEN-01   Blue pens       stock 20  capacity 100  active true
+NOTE-01  Notebooks       stock 0   capacity 50   active true
+BOX-01   Archive boxes   stock 8   capacity 10   active false
+
+VALIDATION ORDER
+----------------
+input shape/types/SKU format/integer -> delta range/nonzero -> known item -> active
+-> stock+delta>=0 -> stock+delta<=capacity -> success.
+
+OUTPUT SHAPE
+------------
+Always { ok, code, message, before, after }.
+Rejected: before=null, after=null.
+Accepted: before=original stock, after=computed stock.
+
+RUN INSTRUCTIONS
+----------------
+Install deps:     npm install
+Run tests:        npm test
+Typecheck:        npm run typecheck
+Lint:             npm run lint
+Build:            npm run build
+Dev server:       npm run dev  (starts automatically in Bolt)
+
+NOTES
+-----
+- No login, database, backend, payment, persistence, or real stock updates.
+- No external AI calls, no personal data, no external image assets.
+- No publish, sharing, or service connections performed.
+
+ACTUAL COMMAND OUTPUTS (first implementation pass)
+---------------------------------------------------
+node --version
+  v22.23.1
+
+npm test
+  StockCheck test runner — 22/22 passed
+  [PASS] T1..T11  (all shared adjustment cases match expected ok/code/before/after/message)
+  [PASS] T12      inventory unchanged after all cases and repeated checks (ok=false, code=INVENTORY_UNCHANGED)
+  [PASS] E1..E10  edge cases (null, missing fields, array, empty SKU, string delta, injection SKU, lowercase, NaN, Infinity, extra props)
+  Result: 22 passed, 0 failed, 22 total
+  exit 0
+
+npm run typecheck
+  tsc --noEmit -p tsconfig.app.json
+  (no output, exit 0)
+
+npm run lint
+  eslint .
+  (no output, exit 0)
+
+npm run build
+  vite build
+  31 modules transformed.
+  dist/index.html                   0.71 kB │ gzip:  0.38 kB
+  dist/assets/index-D1zC6jHg.css    8.50 kB │ gzip:  2.36 kB
+  dist/assets/index-CF8SLG1h.js   155.14 kB │ gzip: 49.36 kB
+  built in 1.19s
+  exit 0
+
+No screenshots or browser checks are claimed. The running app, export, and tests
+will be inspected independently.
+

@@ -1,0 +1,80 @@
+StockCheck — Assignment 06 review-fixes
+========================================
+
+This file explains the two reproduced findings from the independent read-only
+review, the fixes applied, and how they were verified. No browser verification
+is claimed; the running app is inspected independently. No Node-RED version is
+claimed.
+
+F1 — CONFIRMED: boolean/null values missing in the UI test table
+-----------------------------------------------------------------
+Reproduced finding: In the "Run 12 shared tests" results table in App.tsx, the
+expected and actual cells interpolated booleans and null directly, e.g.
+`ok={r.expected.ok}` and `before={r.expected.before}`. React omits `false`,
+`true`, and `null` from interpolated text, so rejected-case rows rendered as
+"ok= code=ACCEPTED" and "before= after=" instead of "ok=false ... before=null
+after=null". The pass/fail computation itself was correct; only the visible
+text was wrong.
+
+Fix: Added a `fmt(value)` helper in src/App.tsx that renders every scalar
+explicitly as text: `null` -> "null", booleans -> "true"/"false", numbers
+(including 0) and strings via String(). Applied `fmt(...)` to every expected
+and actual scalar (ok, before, after) in the shared-test results table. Code
+fields are already strings and render normally. Pass/fail computation is
+unchanged. Also added an accessible <caption> and `aria-describedby` linking
+the table to the summary paragraph (structural association only; no
+screen-reader testing is claimed).
+
+Files changed: src/App.tsx
+
+F2 — CONFIRMED: fixture immutability guarantee not enforced at runtime
+----------------------------------------------------------------------
+Reproduced finding: In the original data.ts, `INVENTORY` was only
+TypeScript-readonly and `findItem()` returned a reference to the original
+mutable item object. An accidental caller could run:
+  const p = findItem('PEN-01'); p.stock = 99;
+and a subsequent `previewAdjustment({sku:'PEN-01',delta:1})` would return
+before=99, after=100, corrupting all later previews. This is an
+accidental-caller integrity issue, not a demonstrated remote attack (there is
+no network/DB/AI surface).
+
+Fix: Made the fixtures runtime-immutable in src/lib/data.ts:
+  - `InventoryItem` fields are now `readonly` at the type level.
+  - Each fixture item is `Object.freeze`d and the `INVENTORY` array itself is
+    `Object.freeze`d, so assignment/push/pop/splice either throw (strict mode)
+    or silently fail without changing the fixture.
+  - `findItem()` still returns a reference, but the referenced item is frozen,
+    so a caller cannot mutate the fixture through it.
+  - `snapshotInventory()` remains a defensive-copy API and now returns a typed
+    `MutableInventoryItem[]` so callers can freely inspect/mutate snapshots
+    without affecting fixtures or later previews.
+
+Added three runtime regression checks (I1-I3) in src/lib/sharedTests.ts,
+counted by `npm test` and the CLI runner, using only Node's built-in strict
+mode (no new dependency):
+  I1: attempt to mutate a findItem() reference; assert the fixture and a later
+      preview are unchanged (before=20, after=21).
+  I2: attempt to push onto the INVENTORY array; assert length stays 3 and
+      fixtures are unchanged.
+  I3: mutate a snapshot copy; assert fixtures and a later preview are
+      unchanged.
+All 22 original assertions (T1-T12, E1-E10) are preserved unchanged.
+
+Files changed: src/lib/data.ts, src/lib/sharedTests.ts
+
+Verification
+------------
+Commands run (exact):
+  npm test
+  npm run typecheck
+  npm run lint
+  npm run build
+
+Results:
+  npm test            -> 25 passed, 0 failed, 25 total (22 original + 3 new)
+  npm run typecheck   -> exit 0, no errors
+  npm run lint        -> exit 0, no errors
+  npm run build       -> exit 0, built successfully
+
+Full command outputs are in docs/final-verification.txt.
+No browser verification is claimed. No Node-RED version is claimed.

@@ -1,0 +1,209 @@
+StockCheck — Assignment 06 final verification (post-fix)
+========================================================
+
+This file records the exact commands, full actual outputs, changed-file list,
+and new test counts after applying the two confirmed review fixes (F1, F2).
+No browser verification is claimed. No Node-RED version is claimed.
+
+CHANGED FILES
+-------------
+src/lib/data.ts          Runtime-immutable fixtures (Object.freeze array + items),
+                         readonly InventoryItem fields, MutableInventoryItem export
+                         for snapshot copies. (F2)
+src/lib/sharedTests.ts   Added runImmutabilityChecks() (I1-I3) using Node strict
+                         mode; wired into runAll(). Updated imports. (F2)
+src/App.tsx              Added fmt() helper; applied to every scalar in the shared
+                         test results table so booleans/null/0 render explicitly.
+                         Added <caption> and aria-describedby table/summary link. (F1)
+docs/review-fixes.txt    Explanation of the two reproduced findings and fixes.
+docs/final-verification.txt  This file.
+
+EXACT COMMANDS
+--------------
+npm test
+npm run typecheck
+npm run lint
+npm run build
+
+======================================================================
+COMMAND: npm test
+EXIT CODE: 0
+----------------------------------------------------------------------
+> vite-react-typescript-starter@0 test
+> node --experimental-strip-types --no-warnings src/lib/runTests.ts
+
+StockCheck test runner — 25/25 passed
+
+[PASS] T1: PEN-01 +5 -> 25
+    expected: ok=true code=ACCEPTED before=20 after=25
+    actual:   ok=true code=ACCEPTED before=20 after=25
+    message:  Adjustment preview is valid. No stock was changed.
+
+[PASS] T2: PEN-01 -5 -> 15
+    expected: ok=true code=ACCEPTED before=20 after=15
+    actual:   ok=true code=ACCEPTED before=20 after=15
+    message:  Adjustment preview is valid. No stock was changed.
+
+[PASS] T3: PEN-01 -20 -> 0
+    expected: ok=true code=ACCEPTED before=20 after=0
+    actual:   ok=true code=ACCEPTED before=20 after=0
+    message:  Adjustment preview is valid. No stock was changed.
+
+[PASS] T4: PEN-01 +80 -> 100
+    expected: ok=true code=ACCEPTED before=20 after=100
+    actual:   ok=true code=ACCEPTED before=20 after=100
+    message:  Adjustment preview is valid. No stock was changed.
+
+[PASS] T5: PEN-01 -21 -> negative
+    expected: ok=false code=INSUFFICIENT_STOCK before=null after=null
+    actual:   ok=false code=INSUFFICIENT_STOCK before=null after=null
+    message:  The adjustment would make stock negative.
+
+[PASS] T6: PEN-01 +81 -> over capacity
+    expected: ok=false code=CAPACITY_EXCEEDED before=null after=null
+    actual:   ok=false code=CAPACITY_EXCEEDED before=null after=null
+    message:  The adjustment would exceed item capacity.
+
+[PASS] T7: PEN-01 0 -> zero delta
+    expected: ok=false code=INVALID_DELTA before=null after=null
+    actual:   ok=false code=INVALID_DELTA before=null after=null
+    message:  Adjustment must be between -100 and 100 and cannot be zero.
+
+[PASS] T8: PEN-01 101 -> out of range
+    expected: ok=false code=INVALID_DELTA before=null after=null
+    actual:   ok=false code=INVALID_DELTA before=null after=null
+    message:  Adjustment must be between -100 and 100 and cannot be zero.
+
+[PASS] T9: PEN-01 1.5 -> fractional
+    expected: ok=false code=INVALID_INPUT before=null after=null
+    actual:   ok=false code=INVALID_INPUT before=null after=null
+    message:  Enter a valid item SKU and a whole-number adjustment.
+
+[PASS] T10: BOX-01 +1 -> inactive
+    expected: ok=false code=INACTIVE_ITEM before=null after=null
+    actual:   ok=false code=INACTIVE_ITEM before=null after=null
+    message:  This item is inactive and cannot be adjusted.
+
+[PASS] T11: MISSING +1 -> unknown
+    expected: ok=false code=UNKNOWN_ITEM before=null after=null
+    actual:   ok=false code=UNKNOWN_ITEM before=null after=null
+    message:  Choose an item from the sample inventory.
+
+[PASS] T12: inventory unchanged after all cases
+    expected: ok=false code=INVENTORY_UNCHANGED before=null after=null
+    actual:   ok=false code=INVENTORY_UNCHANGED before=null after=null
+    message:  Inventory fixtures unchanged across all cases and repeated checks.
+
+[PASS] E1: null input
+    expected: ok=false code=INVALID_INPUT before=null after=null
+    actual:   ok=false code=INVALID_INPUT before=null after=null
+    message:  Enter a valid item SKU and a whole-number adjustment.
+
+[PASS] E2: missing fields (empty object)
+    expected: ok=false code=INVALID_INPUT before=null after=null
+    actual:   ok=false code=INVALID_INPUT before=null after=null
+    message:  Enter a valid item SKU and a whole-number adjustment.
+
+[PASS] E3: array input
+    expected: ok=false code=INVALID_INPUT before=null after=null
+    actual:   ok=false code=INVALID_INPUT before=null after=null
+    message:  Enter a valid item SKU and a whole-number adjustment.
+
+[PASS] E4: empty SKU
+    expected: ok=false code=INVALID_INPUT before=null after=null
+    actual:   ok=false code=INVALID_INPUT before=null after=null
+    message:  Enter a valid item SKU and a whole-number adjustment.
+
+[PASS] E5: string delta (not coerced)
+    expected: ok=false code=INVALID_INPUT before=null after=null
+    actual:   ok=false code=INVALID_INPUT before=null after=null
+    message:  Enter a valid item SKU and a whole-number adjustment.
+
+[PASS] E6: injection-like SKU
+    expected: ok=false code=INVALID_INPUT before=null after=null
+    actual:   ok=false code=INVALID_INPUT before=null after=null
+    message:  Enter a valid item SKU and a whole-number adjustment.
+
+[PASS] E7: lowercase SKU
+    expected: ok=false code=INVALID_INPUT before=null after=null
+    actual:   ok=false code=INVALID_INPUT before=null after=null
+    message:  Enter a valid item SKU and a whole-number adjustment.
+
+[PASS] E8: NaN delta
+    expected: ok=false code=INVALID_INPUT before=null after=null
+    actual:   ok=false code=INVALID_INPUT before=null after=null
+    message:  Enter a valid item SKU and a whole-number adjustment.
+
+[PASS] E9: Infinity delta
+    expected: ok=false code=INVALID_INPUT before=null after=null
+    actual:   ok=false code=INVALID_INPUT before=null after=null
+    message:  Enter a valid item SKU and a whole-number adjustment.
+
+[PASS] E10: extra props ignored
+    expected: ok=true code=ACCEPTED before=20 after=25
+    actual:   ok=true code=ACCEPTED before=20 after=25
+    message:  Adjustment preview is valid. No stock was changed.
+
+[PASS] I: I1: findItem() reference mutation cannot change fixtures/previews
+    expected: ok=false code=IMMUTABILITY_OK before=null after=null
+    actual:   ok=false code=IMMUTABILITY_OK before=null after=null
+    message:  fixture integrity preserved
+
+[PASS] I: I2: INVENTORY array mutation cannot change fixtures
+    expected: ok=false code=IMMUTABILITY_OK before=null after=null
+    actual:   ok=false code=IMMUTABILITY_OK before=null after=null
+    message:  fixture integrity preserved
+
+[PASS] I: I3: snapshot mutation cannot affect fixtures or later previews
+    expected: ok=false code=IMMUTABILITY_OK before=null after=null
+    actual:   ok=false code=IMMUTABILITY_OK before=null after=null
+    message:  fixture integrity preserved
+
+Result: 25 passed, 0 failed, 25 total
+
+======================================================================
+COMMAND: npm run typecheck
+EXIT CODE: 0
+----------------------------------------------------------------------
+> vite-react-typescript-starter@ typecheck
+> tsc --noEmit -p tsconfig.app.json
+
+(no output)
+
+======================================================================
+COMMAND: npm run lint
+EXIT CODE: 0
+----------------------------------------------------------------------
+> vite-react-typescript-starter@ lint
+> eslint .
+
+(no output)
+
+======================================================================
+COMMAND: npm run build
+EXIT CODE: 0
+----------------------------------------------------------------------
+> vite-react-typescript-starter@ build
+> vite build
+
+vite v7.3.7 building client environment for production...
+transforming...
+31 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.71 kB | gzip:  0.39 kB
+dist/assets/index-gKAuYhiu.css    8.63 kB | gzip:  2.41 kB
+dist/assets/index-B86KNNjo.js   155.51 kB | gzip: 49.53 kB
+built in 1.11s
+
+======================================================================
+SUMMARY
+-------
+New test counts: 25 total (22 original preserved + 3 new immutability checks)
+  - T1-T12: 12 shared cases (unchanged)
+  - E1-E10: 10 edge cases (unchanged)
+  - I1-I3:  3 new runtime immutability regression checks (F2)
+All 25 pass. Typecheck, lint, and build all exit 0.
+
+No browser verification is claimed. No Node-RED version is claimed.
+The running app, export, and tests will be inspected independently.
